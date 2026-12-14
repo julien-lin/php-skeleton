@@ -400,7 +400,7 @@ MYSQL_PASSWORD=app_password
 
 ## 📝 Requirements
 
-- PHP 8.1 or higher
+- PHP 8.5 or higher
 - Composer
 - Docker (optional, for Docker setup)
 

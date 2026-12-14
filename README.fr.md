@@ -388,7 +388,7 @@ MYSQL_PASSWORD=app_password
 
 ## 📝 Prérequis
 
-- PHP 8.1 ou supérieur
+- PHP 8.5 ou supérieur
 - Composer
 - Docker (optionnel, pour la configuration Docker)
 

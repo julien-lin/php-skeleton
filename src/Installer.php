@@ -1690,13 +1690,13 @@ PHP;
         self::validateProjectName($projectName);
 
         $require = [
-            'php' => '^8.1',
-            'julienlinard/core-php' => '^1.4',
-            'julienlinard/php-router' => '^1.4'
+            'php' => '^8.5',
+            'julienlinard/core-php' => '^2.0',
+            'julienlinard/php-router' => '^2.0'
         ];
 
         if ($hasDoctrine) {
-            $require['julienlinard/doctrine-php'] = '^1.2';
+            $require['julienlinard/doctrine-php'] = '^2.0';
             $require['ext-pdo'] = '*';
             $require['ext-pdo_mysql'] = '*';
         }
@@ -1704,15 +1704,15 @@ PHP;
         $require['ext-mbstring'] = '*';
 
         if ($hasAuth) {
-            $require['julienlinard/auth-php'] = '^1.3';
+            $require['julienlinard/auth-php'] = '^2.0';
         }
 
         if ($hasApi) {
-            $require['julienlinard/php-api'] = '^1.3';
+            $require['julienlinard/php-api'] = '^2.0';
         }
 
         if ($hasVision) {
-            $require['julienlinard/php-vision'] = '^1.0';
+            $require['julienlinard/php-vision'] = '^2.0';
         }
 
         // Normaliser le nom du projet (minuscules, remplacer espaces et caractères spéciaux par des tirets)
@@ -2680,7 +2680,7 @@ YAML;
         
         $databaseExtensions = $hasDatabase ? ' pdo pdo_mysql' : '';
         $content = <<<'DOCKERFILE'
-FROM php:8.3-apache
+FROM php:8.5-apache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
   git \
@@ -2729,7 +2729,7 @@ WORKDIR /app
 COPY www/composer.json www/composer.lock ./
 RUN composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
 
-FROM php:8.3-apache
+FROM php:8.5-apache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
   wget \

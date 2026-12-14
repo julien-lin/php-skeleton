@@ -52,8 +52,9 @@ final class InstallerGenerationTest extends TestCase
         $composer = json_decode((string) file_get_contents($this->projectDir . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
         self::assertMatchesRegularExpression('/^app\/[a-z0-9-]+$/', $composer['name']);
         self::assertStringNotContainsString('your-vendor/', (string) file_get_contents($this->projectDir . '/composer.json'));
-        self::assertSame('^1.4', $composer['require']['julienlinard/core-php']);
-        self::assertSame('^1.4', $composer['require']['julienlinard/php-router']);
+        self::assertSame('^2.0', $composer['require']['julienlinard/core-php']);
+        self::assertSame('^2.0', $composer['require']['julienlinard/php-router']);
+        self::assertSame('^8.5', $composer['require']['php']);
         self::assertSame('*', $composer['require']['ext-mbstring']);
         self::assertArrayNotHasKey('julienlinard/php-validator', $composer['require']);
         self::assertMatchesRegularExpression('/^APP_SECRET=[a-f0-9]{64}$/m', (string) file_get_contents($this->projectDir . '/.env'));
@@ -398,7 +399,7 @@ PHP);
         self::assertSame('*', $composer['require']['ext-pdo']);
         self::assertSame('*', $composer['require']['ext-pdo_mysql']);
         self::assertSame('*', $composer['require']['ext-mbstring']);
-        self::assertSame('^1.3', $composer['require']['julienlinard/auth-php']);
+        self::assertSame('^2.0', $composer['require']['julienlinard/auth-php']);
         self::assertFileExists($this->projectDir . '/config/database.php');
         self::assertFileExists($this->projectDir . '/src/Entity/User.php');
         self::assertFileExists($this->projectDir . '/src/Controller/AuthController.php');
@@ -631,8 +632,8 @@ SQL);
         $this->invoke($reflection, 'copyComposerJson', $this->projectDir, $this->projectDir, true, false, true, false);
 
         $composer = json_decode((string) file_get_contents($this->projectDir . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('^1.2', $composer['require']['julienlinard/doctrine-php']);
-        self::assertSame('^1.3', $composer['require']['julienlinard/php-api']);
+        self::assertSame('^2.0', $composer['require']['julienlinard/doctrine-php']);
+        self::assertSame('^2.0', $composer['require']['julienlinard/php-api']);
         self::assertArrayNotHasKey('julienlinard/auth-php', $composer['require']);
         self::assertFileExists($this->projectDir . '/src/Entity/Product.php');
         self::assertFileExists($this->projectDir . '/src/Controller/ProductController.php');
@@ -707,7 +708,7 @@ SQL);
         $this->runComposer($this->projectDir, 'validate', '--no-check-publish', '--no-interaction');
 
         $composer = json_decode((string) file_get_contents($this->projectDir . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('^1.0', $composer['require']['julienlinard/php-vision']);
+        self::assertSame('^2.0', $composer['require']['julienlinard/php-vision']);
         self::assertSame('vcs', $composer['repositories'][0]['type']);
         self::assertSame('https://github.com/julien-lin/php-vision', $composer['repositories'][0]['url']);
         self::assertArrayNotHasKey('julienlinard/doctrine-php', $composer['require']);
@@ -970,6 +971,10 @@ SQL);
 
     private function runComposer(string $workingDirectory, string ...$arguments): void
     {
+        if (in_array('install', $arguments, true) || in_array('update', $arguments, true)) {
+            $this->injectLocalPathRepositories($workingDirectory);
+        }
+
         $pipes = [];
         $process = proc_open(
             array_merge(['composer'], $arguments),
@@ -988,6 +993,61 @@ SQL);
         if (in_array('install', $arguments, true)) {
             self::assertFileExists($workingDirectory . '/composer.lock', $output);
         }
+    }
+
+    /**
+     * Injecte les path repos locaux (versions 2.0 non encore sur Packagist).
+     */
+    private function injectLocalPathRepositories(string $workingDirectory): void
+    {
+        $composerPath = $workingDirectory . '/composer.json';
+        if (!is_file($composerPath)) {
+            return;
+        }
+
+        $modulesRoot = dirname(__DIR__, 2);
+        $localPackages = [
+            'php-dotenv' => '2.0.0',
+            'php-validator' => '2.0.0',
+            'php-cache' => '2.0.0',
+            'php-router' => '2.0.0',
+            'php-vision' => '2.0.0',
+            'doctrine-php' => '2.0.0',
+            'core-php' => '2.0.0',
+            'auth-php' => '2.0.0',
+            'php-api' => '2.0.0',
+        ];
+
+        $composer = json_decode((string) file_get_contents($composerPath), true, 512, JSON_THROW_ON_ERROR);
+        $repositories = [];
+
+        foreach ($localPackages as $dir => $version) {
+            $packageDir = $modulesRoot . '/' . $dir;
+            if (!is_file($packageDir . '/composer.json')) {
+                continue;
+            }
+            $packageName = json_decode((string) file_get_contents($packageDir . '/composer.json'), true, 512, JSON_THROW_ON_ERROR)['name'];
+            $repositories[] = [
+                'type' => 'path',
+                'url' => $packageDir,
+                'options' => [
+                    'versions' => [
+                        $packageName => $version,
+                    ],
+                ],
+            ];
+        }
+
+        // Conserver d'éventuels repositories déjà générés (ex: php-vision VCS)
+        foreach ($composer['repositories'] ?? [] as $existing) {
+            $repositories[] = $existing;
+        }
+
+        $composer['repositories'] = $repositories;
+        file_put_contents(
+            $composerPath,
+            json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n"
+        );
     }
 
     /**
@@ -1036,6 +1096,11 @@ SQL);
 
     private function removeDirectory(string $directory): void
     {
+        if (is_link($directory) || is_file($directory)) {
+            unlink($directory);
+            return;
+        }
+
         if (!is_dir($directory)) {
             return;
         }
@@ -1046,10 +1111,13 @@ SQL);
         );
 
         foreach ($iterator as $item) {
+            $path = $item->getPathname();
+            if ($item->isLink() || $item->isFile()) {
+                unlink($path);
+                continue;
+            }
             if ($item->isDir()) {
-                rmdir($item->getPathname());
-            } else {
-                unlink($item->getPathname());
+                rmdir($path);
             }
         }
 
