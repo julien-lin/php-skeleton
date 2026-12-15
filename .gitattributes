@@ -1,0 +1,8 @@
+# Empêche la publication Packagist d'embarquer un composer.lock local
+# (risque de path repos / chemins absolus de la machine de développement).
+/composer.lock export-ignore
+/.phpunit.cache export-ignore
+/coverage export-ignore
+/tests export-ignore
+/phpunit.xml export-ignore
+/DOCUMENTATION export-ignore

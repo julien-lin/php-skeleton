@@ -4,15 +4,21 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "62640c5032bda5512ef805f785a8f059",
+    "content-hash": "605f5ecdab9a6d81bbc09f6ffaa6f024",
     "packages": [
         {
             "name": "julienlinard/core-php",
-            "version": "2.0.0",
+            "version": "v2.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/julien-lin/php-core.git",
+                "reference": "9a35dba6bea813d634a3a12fc13f6ba934e66ae2"
+            },
             "dist": {
-                "type": "path",
-                "url": "/Users/julien/Desktop/CODE DIVERS/PHP_MODULES/core-php",
-                "reference": "f3dd7e1b8e03fcf9a055946d2a22fc8aa5128076"
+                "type": "zip",
+                "url": "https://api.github.com/repos/julien-lin/php-core/zipball/9a35dba6bea813d634a3a12fc13f6ba934e66ae2",
+                "reference": "9a35dba6bea813d634a3a12fc13f6ba934e66ae2",
+                "shasum": ""
             },
             "require": {
                 "julienlinard/php-cache": "^2.0",
@@ -33,19 +39,7 @@
                     "JulienLinard\\Core\\": "src/Core/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "JulienLinard\\Core\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "test-coverage": [
-                    "phpunit --coverage-text"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -79,17 +73,21 @@
                 "issues": "https://github.com/julien-lin/core-php/issues",
                 "source": "https://github.com/julien-lin/core-php"
             },
-            "transport-options": {
-                "relative": false
-            }
+            "time": "2026-12-14T13:58:01+00:00"
         },
         {
             "name": "julienlinard/php-cache",
-            "version": "2.0.0",
+            "version": "v2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/julien-lin/php-cache.git",
+                "reference": "a8283e4c8fbc55fe59f390e89d08ee389c3cdbaf"
+            },
             "dist": {
-                "type": "path",
-                "url": "/Users/julien/Desktop/CODE DIVERS/PHP_MODULES/php-cache",
-                "reference": "a8b29b6909f60baae612d1ebdefff6ff77a8476d"
+                "type": "zip",
+                "url": "https://api.github.com/repos/julien-lin/php-cache/zipball/a8283e4c8fbc55fe59f390e89d08ee389c3cdbaf",
+                "reference": "a8283e4c8fbc55fe59f390e89d08ee389c3cdbaf",
+                "shasum": ""
             },
             "require": {
                 "ext-json": "*",
@@ -108,19 +106,7 @@
                     "JulienLinard\\Cache\\": "src/Cache/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "JulienLinard\\Cache\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "test-coverage": [
-                    "phpunit --coverage-text"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -151,17 +137,21 @@
                 "issues": "https://github.com/julien-lin/php-cache/issues",
                 "source": "https://github.com/julien-lin/php-cache"
             },
-            "transport-options": {
-                "relative": false
-            }
+            "time": "2026-12-14T13:59:03+00:00"
         },
         {
             "name": "julienlinard/php-dotenv",
-            "version": "2.0.0",
+            "version": "v2.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/julien-lin/php-dotenv.git",
+                "reference": "75b9c047597414ee542bffc76f4cc278a910f059"
+            },
             "dist": {
-                "type": "path",
-                "url": "/Users/julien/Desktop/CODE DIVERS/PHP_MODULES/php-dotenv",
-                "reference": "172edf1d028ceb35af97a3ab59d029702c4c45f6"
+                "type": "zip",
+                "url": "https://api.github.com/repos/julien-lin/php-dotenv/zipball/75b9c047597414ee542bffc76f4cc278a910f059",
+                "reference": "75b9c047597414ee542bffc76f4cc278a910f059",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.5"
@@ -175,19 +165,7 @@
                     "JulienLinard\\Dotenv\\": "src/Dotenv/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "JulienLinard\\Dotenv\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "test-coverage": [
-                    "phpunit --coverage-text"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -213,17 +191,21 @@
                 "issues": "https://github.com/julien-lin/php-dotenv/issues",
                 "source": "https://github.com/julien-lin/php-dotenv"
             },
-            "transport-options": {
-                "relative": false
-            }
+            "time": "2026-12-14T13:57:59+00:00"
         },
         {
             "name": "julienlinard/php-router",
-            "version": "2.0.0",
+            "version": "v2.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/julien-lin/php-router.git",
+                "reference": "7d12e1e04906e541c91d179fed9539dcdd2fe1c7"
+            },
             "dist": {
-                "type": "path",
-                "url": "/Users/julien/Desktop/CODE DIVERS/PHP_MODULES/php-router",
-                "reference": "f9e14f2841b1a2c30c4b5baae1dcd4cc2e5f249c"
+                "type": "zip",
+                "url": "https://api.github.com/repos/julien-lin/php-router/zipball/7d12e1e04906e541c91d179fed9539dcdd2fe1c7",
+                "reference": "7d12e1e04906e541c91d179fed9539dcdd2fe1c7",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.5"
@@ -237,19 +219,7 @@
                     "JulienLinard\\Router\\": "src/Router/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "JulienLinard\\Router\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "test-coverage": [
-                    "phpunit --coverage-text"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -263,13 +233,13 @@
             "description": "Un routeur PHP moderne et complet avec support des routes dynamiques, middlewares, groupes de routes et génération d'URL. Compatible PHP 8+ avec Attributes.",
             "homepage": "https://github.com/julien-lin/php-router",
             "keywords": [
+                "PSR-4",
                 "attributes",
                 "http",
                 "middleware",
                 "php",
                 "php8",
                 "php8.5",
-                "psr-4",
                 "router",
                 "routes",
                 "routing"
@@ -278,17 +248,21 @@
                 "issues": "https://github.com/julien-lin/php-router/issues",
                 "source": "https://github.com/julien-lin/php-router"
             },
-            "transport-options": {
-                "relative": false
-            }
+            "time": "2026-12-14T13:58:00+00:00"
         },
         {
             "name": "julienlinard/php-validator",
-            "version": "2.0.0",
+            "version": "v2.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/julien-lin/php-validator.git",
+                "reference": "d4f092516bce0dfe09545878d86c53ea0448d406"
+            },
             "dist": {
-                "type": "path",
-                "url": "/Users/julien/Desktop/CODE DIVERS/PHP_MODULES/php-validator",
-                "reference": "1ca24d3e0db518a14f557c7d75e78758968171fc"
+                "type": "zip",
+                "url": "https://api.github.com/repos/julien-lin/php-validator/zipball/d4f092516bce0dfe09545878d86c53ea0448d406",
+                "reference": "d4f092516bce0dfe09545878d86c53ea0448d406",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.5"
@@ -302,19 +276,7 @@
                     "JulienLinard\\Validator\\": "src/Validator/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "JulienLinard\\Validator\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "test-coverage": [
-                    "phpunit --coverage-text"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -343,9 +305,7 @@
                 "issues": "https://github.com/julien-lin/php-validator/issues",
                 "source": "https://github.com/julien-lin/php-validator"
             },
-            "transport-options": {
-                "relative": false
-            }
+            "time": "2026-12-14T13:57:59+00:00"
         }
     ],
     "packages-dev": [

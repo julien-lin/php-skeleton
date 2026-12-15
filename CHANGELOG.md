@@ -5,6 +5,13 @@ Tous les changements notables de ce projet seront documentés dans ce fichier.
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.0.2] - 2026-12-15
+
+### Corrections
+- `composer.lock` ne doit plus embarquer de path repos locaux (`/Users/julien/Desktop/...`) qui cassaient `create-project` chez les utilisateurs
+- Lock régénéré uniquement depuis Packagist
+- Ajout de `.gitattributes` : `composer.lock` en `export-ignore` pour empêcher toute future fuite de chemins locaux dans le dist Packagist
+
 ## [2.0.1] - 2026-12-15
 
 ### Corrections
