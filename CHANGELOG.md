@@ -5,6 +5,12 @@ Tous les changements notables de ce projet seront documentés dans ce fichier.
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.0.1] - 2026-12-15
+
+### Corrections
+- Fix crash `rmdir(...): Not a directory` during `post-create-project-cmd` when Composer leaves nested vendor symlinks (ex: `vendor/.../php-cache`)
+- `removeDirectory()` / `moveDirectory()` now unlink symlinks instead of following/`rmdir` them
+
 ## [2.0.0] - 2026-12-14
 
 ### Breaking Changes

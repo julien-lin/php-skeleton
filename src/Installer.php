@@ -907,26 +907,44 @@ class Installer
     
     private static function moveDirectory(string $source, string $target): void
     {
+        if (is_link($source)) {
+            if (!file_exists($target) && !is_link($target)) {
+                rename($source, $target);
+            } else {
+                unlink($source);
+            }
+            return;
+        }
+
         if (!is_dir($target)) {
             mkdir($target, 0755, true);
         }
         
         $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($source, \RecursiveDirectoryIterator::SKIP_DOTS),
+            new \RecursiveDirectoryIterator(
+                $source,
+                \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::CURRENT_AS_FILEINFO
+            ),
             \RecursiveIteratorIterator::SELF_FIRST
         );
         
         foreach ($iterator as $item) {
             $targetPath = $target . DIRECTORY_SEPARATOR . $iterator->getSubPathName();
             
+            // Les symlinks Composer (path repos / vendor imbriqués) ne doivent pas être suivis
+            if ($item->isLink()) {
+                if (!file_exists($targetPath) && !is_link($targetPath)) {
+                    rename($item->getPathname(), $targetPath);
+                }
+                continue;
+            }
+
             if ($item->isDir()) {
                 if (!is_dir($targetPath)) {
                     mkdir($targetPath, 0755, true);
                 }
-            } else {
-                if (!is_file($targetPath)) {
-                    rename($item->getPathname(), $targetPath);
-                }
+            } elseif (!is_file($targetPath)) {
+                rename($item->getPathname(), $targetPath);
             }
         }
         
@@ -935,6 +953,12 @@ class Installer
     
     private static function removeDirectory(string $dir): void
     {
+        // Symlink vers un dossier : is_dir() === true, mais rmdir() échoue ("Not a directory")
+        if (is_link($dir)) {
+            unlink($dir);
+            return;
+        }
+
         if (!is_dir($dir)) {
             return;
         }
@@ -942,10 +966,10 @@ class Installer
         $files = array_diff(scandir($dir), ['.', '..']);
         foreach ($files as $file) {
             $path = $dir . '/' . $file;
-            if (is_dir($path)) {
-                self::removeDirectory($path);
-            } else {
+            if (is_link($path) || is_file($path)) {
                 unlink($path);
+            } elseif (is_dir($path)) {
+                self::removeDirectory($path);
             }
         }
         rmdir($dir);

@@ -163,4 +163,46 @@ class InstallerHelperTest extends TestCase
 
         $this->assertStringContainsString('PHP Skeleton', $output);
     }
+
+    /**
+     * Composer peut laisser des symlinks vendor imbriqués : rmdir() plante dessus.
+     */
+    public function testRemoveDirectoryUnlinksNestedVendorSymlinkWithoutRmdirError(): void
+    {
+        $method = $this->reflection->getMethod('removeDirectory');
+
+        $base = sys_get_temp_dir() . '/php-skeleton-nested-' . bin2hex(random_bytes(4));
+        $outside = sys_get_temp_dir() . '/php-skeleton-outside-' . bin2hex(random_bytes(4));
+        $nested = $base . '/vendor/julienlinard/core-php/vendor/julienlinard';
+        $link = $nested . '/php-cache';
+
+        mkdir($outside, 0755, true);
+        file_put_contents($outside . '/keep.txt', 'safe');
+        mkdir($nested, 0755, true);
+        symlink($outside, $link);
+
+        $this->assertTrue(is_link($link));
+        $this->assertTrue(is_dir($link));
+
+        $method->invokeArgs(null, [$base]);
+
+        $this->assertDirectoryDoesNotExist($base);
+        $this->assertFileExists($outside . '/keep.txt');
+        $this->removePath($outside);
+    }
+
+    private function removePath(string $path): void
+    {
+        if (is_link($path) || is_file($path)) {
+            unlink($path);
+            return;
+        }
+        if (!is_dir($path)) {
+            return;
+        }
+        foreach (array_diff(scandir($path), ['.', '..']) as $item) {
+            $this->removePath($path . '/' . $item);
+        }
+        rmdir($path);
+    }
 }
