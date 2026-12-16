@@ -5,6 +5,12 @@ Tous les changements notables de ce projet seront documentés dans ce fichier.
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.0.3] - 2026-12-16
+
+### Corrections
+- Docker PHP 8.5 : ne plus installer `mbstring` / `opcache` via `docker-php-ext-install` (déjà intégrés au binaire ; le build échouait)
+- Dockerfile (dev/prod) : n'installe plus que `pdo_mysql` si le profil DB est activé
+
 ## [2.0.2] - 2026-12-15
 
 ### Corrections

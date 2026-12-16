@@ -2702,7 +2702,11 @@ YAML;
             mkdir($apacheDir, 0755, true);
         }
         
-        $databaseExtensions = $hasDatabase ? ' pdo pdo_mysql' : '';
+        // PHP 8.5 image: mbstring, opcache et pdo sont déjà compilés dans le binaire.
+        // docker-php-ext-install opcache/mbstring échoue (extensions non optionnelles / déjà présentes).
+        $databaseExtensionsBlock = $hasDatabase
+            ? "\nRUN docker-php-ext-install -j\$(nproc) pdo_mysql\n"
+            : "\n";
         $content = <<<'DOCKERFILE'
 FROM php:8.5-apache
 
@@ -2711,11 +2715,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   unzip \
   wget \
   curl \
-  libonig-dev \
   && rm -rf /var/lib/apt/lists/*
-
-RUN docker-php-ext-install -j$(nproc) mbstring opcache__DATABASE_EXTENSIONS__
-
+__DATABASE_EXTENSIONS__
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 RUN sed -i 's|/var/www/html|/var/www/html/public|g' /etc/apache2/sites-available/000-default.conf \
@@ -2733,7 +2734,7 @@ RUN chown -R www-data:www-data /var/www/html
 EXPOSE 80
 DOCKERFILE;
 
-        $content = str_replace('__DATABASE_EXTENSIONS__', $databaseExtensions, $content);
+        $content = str_replace('__DATABASE_EXTENSIONS__', $databaseExtensionsBlock, $content);
         
         file_put_contents($apacheDir . '/Dockerfile', $content);
     }
@@ -2745,7 +2746,9 @@ DOCKERFILE;
             mkdir($apacheDir, 0755, true);
         }
 
-        $databaseExtensions = $hasDatabase ? ' pdo pdo_mysql' : '';
+        $databaseExtensionsBlock = $hasDatabase
+            ? "\nRUN docker-php-ext-install -j\$(nproc) pdo_mysql\n"
+            : "\n";
         $content = <<<'DOCKERFILE'
 FROM composer:2 AS dependencies
 
@@ -2757,11 +2760,8 @@ FROM php:8.5-apache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
   wget \
-  libonig-dev \
   && rm -rf /var/lib/apt/lists/*
-
-RUN docker-php-ext-install -j$(nproc) mbstring opcache__DATABASE_EXTENSIONS__
-
+__DATABASE_EXTENSIONS__
 RUN sed -i 's|/var/www/html|/var/www/html/public|g' /etc/apache2/sites-available/000-default.conf \
   && echo "ServerName localhost\n\
 <Directory /var/www/html/public>\n\
@@ -2779,7 +2779,7 @@ RUN chown -R www-data:www-data /var/www/html
 EXPOSE 80
 DOCKERFILE;
 
-        $content = str_replace('__DATABASE_EXTENSIONS__', $databaseExtensions, $content);
+        $content = str_replace('__DATABASE_EXTENSIONS__', $databaseExtensionsBlock, $content);
 
         file_put_contents($apacheDir . '/Dockerfile.prod', $content);
     }
