@@ -5,6 +5,16 @@ Tous les changements notables de ce projet seront documentés dans ce fichier.
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.0.4] - 2026-12-16
+
+### Added
+- Docker + Tailwind : Node.js 22 LTS installé dans l'image Apache (binaires officiels)
+- Aliases `cnpm`, `cnode`, `cwatch`, `cbuild` pour lancer npm dans le container
+- Dockerfile.prod : stage `frontend` (node:22) pour compiler Tailwind au build
+
+### Corrections
+- Message de fin d'install Docker clarifié pour Tailwind (`cwatch` / `cbuild`)
+
 ## [2.0.3] - 2026-12-16
 
 ### Corrections

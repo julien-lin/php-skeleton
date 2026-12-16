@@ -630,7 +630,7 @@ class Installer
         $baseDir ??= self::getProjectRoot();
         
         self::createWwwStructure($baseDir, $installDoctrine, $installAuth, $installApi, $installVision, $installSecure, null, $useTailwind);
-        self::createDockerFiles($baseDir, $installDoctrine);
+        self::createDockerFiles($baseDir, $installDoctrine, $useTailwind);
         
         echo "✅ Fichiers Docker créés.\n";
     }
@@ -2495,15 +2495,15 @@ ENV;
         file_put_contents($wwwDir . '/.env.production.example', $productionWwwContent);
     }
     
-    private static function createDockerFiles(string $baseDir, bool $hasDatabase): void
+    private static function createDockerFiles(string $baseDir, bool $hasDatabase, bool $useTailwind = false): void
     {
         self::createDockerCompose($baseDir, $hasDatabase);
         self::createDockerComposeProduction($baseDir, $hasDatabase);
-        self::createDockerfile($baseDir, $hasDatabase);
-        self::createProductionDockerfile($baseDir, $hasDatabase);
+        self::createDockerfile($baseDir, $hasDatabase, $useTailwind);
+        self::createProductionDockerfile($baseDir, $hasDatabase, $useTailwind);
         self::createCustomPhpIni($baseDir);
         self::createProductionPhpIni($baseDir);
-        self::createAliases($baseDir);
+        self::createAliases($baseDir, $useTailwind);
         self::createDockerignore($baseDir);
     }
     
@@ -2695,7 +2695,7 @@ YAML;
         file_put_contents($baseDir . '/docker-compose.prod.yml', $content);
     }
     
-    private static function createDockerfile(string $baseDir, bool $hasDatabase): void
+    private static function createDockerfile(string $baseDir, bool $hasDatabase, bool $useTailwind = false): void
     {
         $apacheDir = $baseDir . '/apache';
         if (!is_dir($apacheDir)) {
@@ -2707,6 +2707,7 @@ YAML;
         $databaseExtensionsBlock = $hasDatabase
             ? "\nRUN docker-php-ext-install -j\$(nproc) pdo_mysql\n"
             : "\n";
+        $nodeBlock = $useTailwind ? self::generateNodeJsDockerBlock() : '';
         $content = <<<'DOCKERFILE'
 FROM php:8.5-apache
 
@@ -2715,8 +2716,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   unzip \
   wget \
   curl \
+  xz-utils \
+  ca-certificates \
   && rm -rf /var/lib/apt/lists/*
-__DATABASE_EXTENSIONS__
+__DATABASE_EXTENSIONS____NODE_BLOCK__
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 RUN sed -i 's|/var/www/html|/var/www/html/public|g' /etc/apache2/sites-available/000-default.conf \
@@ -2735,11 +2738,31 @@ EXPOSE 80
 DOCKERFILE;
 
         $content = str_replace('__DATABASE_EXTENSIONS__', $databaseExtensionsBlock, $content);
+        $content = str_replace('__NODE_BLOCK__', $nodeBlock, $content);
         
         file_put_contents($apacheDir . '/Dockerfile', $content);
     }
 
-    private static function createProductionDockerfile(string $baseDir, bool $hasDatabase): void
+    /**
+     * Installe Node.js LTS (binaires officiels) dans l'image Apache pour Tailwind.
+     */
+    private static function generateNodeJsDockerBlock(): string
+    {
+        // Node 22 LTS — tarball officiel (évite curl|bash NodeSource)
+        return <<<'DOCKERFILE'
+
+
+# Node.js 22 LTS (Tailwind CSS : npm run watch / build dans le container)
+ENV NODE_VERSION=22.16.0
+RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz \
+  && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
+  && rm /tmp/node.tar.xz \
+  && node -v \
+  && npm -v
+DOCKERFILE;
+    }
+
+    private static function createProductionDockerfile(string $baseDir, bool $hasDatabase, bool $useTailwind = false): void
     {
         $apacheDir = $baseDir . '/apache';
         if (!is_dir($apacheDir)) {
@@ -2749,8 +2772,28 @@ DOCKERFILE;
         $databaseExtensionsBlock = $hasDatabase
             ? "\nRUN docker-php-ext-install -j\$(nproc) pdo_mysql\n"
             : "\n";
+
+        // En production, compiler Tailwind dans un stage Node puis ne garder que le CSS.
+        $frontendBuildStage = '';
+        $frontendCopyBlock = '';
+        if ($useTailwind) {
+            $frontendBuildStage = <<<'DOCKERFILE'
+FROM node:22-bookworm-slim AS frontend
+
+WORKDIR /app
+COPY www/package.json www/package-lock.json* www/postcss.config.mjs ./
+COPY www/assets ./assets
+COPY www/views ./views
+RUN mkdir -p public/assets \
+  && if [ -f package-lock.json ]; then npm ci; else npm install; fi \
+  && npm run build
+
+DOCKERFILE;
+            $frontendCopyBlock = "COPY --from=frontend /app/public/assets/app.css /var/www/html/public/assets/app.css\n";
+        }
+
         $content = <<<'DOCKERFILE'
-FROM composer:2 AS dependencies
+__FRONTEND_BUILD_STAGE__FROM composer:2 AS dependencies
 
 WORKDIR /app
 COPY www/composer.json www/composer.lock ./
@@ -2772,7 +2815,7 @@ RUN sed -i 's|/var/www/html|/var/www/html/public|g' /etc/apache2/sites-available
 
 COPY www/ /var/www/html/
 COPY --from=dependencies /app/vendor /var/www/html/vendor
-COPY apache/custom-php-prod.ini /usr/local/etc/php/conf.d/custom-php.ini
+__FRONTEND_COPY__COPY apache/custom-php-prod.ini /usr/local/etc/php/conf.d/custom-php.ini
 
 RUN chown -R www-data:www-data /var/www/html
 
@@ -2780,6 +2823,8 @@ EXPOSE 80
 DOCKERFILE;
 
         $content = str_replace('__DATABASE_EXTENSIONS__', $databaseExtensionsBlock, $content);
+        $content = str_replace('__FRONTEND_BUILD_STAGE__', $frontendBuildStage, $content);
+        $content = str_replace('__FRONTEND_COPY__', $frontendCopyBlock, $content);
 
         file_put_contents($apacheDir . '/Dockerfile.prod', $content);
     }
@@ -3424,7 +3469,7 @@ PHP;
         );
     }
     
-    private static function createAliases(string $baseDir): void
+    private static function createAliases(string $baseDir, bool $useTailwind = false): void
     {
         // Utiliser les noms de services configurés (qui correspondent aux noms de conteneurs)
         $apacheService = self::$containerNames['apache'] ?? 'apache_app';
@@ -3433,6 +3478,18 @@ PHP;
         // Valider que les noms sont valides pour Docker Compose
         $apacheService = preg_replace('/[^a-z0-9_-]/', '_', strtolower($apacheService));
         $mariadbService = preg_replace('/[^a-z0-9_-]/', '_', strtolower($mariadbService));
+
+        $tailwindAliases = '';
+        if ($useTailwind) {
+            $tailwindAliases = <<<BASH
+
+# Tailwind / Node (Node.js LTS installé dans l'image Apache)
+alias cnpm='docker compose exec {$apacheService} npm'
+alias cnode='docker compose exec {$apacheService} node'
+alias cwatch='docker compose exec {$apacheService} npm run watch'
+alias cbuild='docker compose exec {$apacheService} npm run build'
+BASH;
+        }
         
         $content = <<<BASH
 if [ -f .env ]; then
@@ -3452,6 +3509,7 @@ alias capache='docker compose exec -it {$apacheService} bash'
 alias cmariadb='docker compose exec -it {$mariadbService} bash'
 alias db-export='docker compose exec {$mariadbService} /docker-entrypoint-initdb.d/backup.sh'
 alias db-import='docker compose exec {$mariadbService} /docker-entrypoint-initdb.d/restore.sh'
+{$tailwindAliases}
 BASH;
         
         file_put_contents($baseDir . '/aliases.sh', $content);
@@ -3708,7 +3766,12 @@ BASH;
         }
 
         if ($useTailwind) {
-            echo "   🎨 Tailwind: npm run watch (développement) ou npm run build (production)\n";
+            if ($useDocker) {
+                echo "   🎨 Tailwind (dans Apache): source aliases.sh puis 'cwatch' (ou 'cnpm run watch')\n";
+                echo "   🎨 Tailwind build: 'cbuild' (ou 'cnpm run build')\n";
+            } else {
+                echo "   🎨 Tailwind: npm run watch (développement) ou npm run build (production)\n";
+            }
         } else {
             echo "   🎨 Styles: modifiez public/assets/app.css\n";
         }

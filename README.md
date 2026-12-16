@@ -78,17 +78,21 @@ The API profile exposes no cross-origin access by default. Set `API_CORS_ORIGINS
 
 ### 🎨 CSS choice
 
-If Tailwind CSS 4 is selected, the installer checks for Node.js and npm,
-installs `tailwindcss`, `@tailwindcss/postcss`, `postcss` and `postcss-cli`,
-then compiles the classes used by the generated views. The generated project
-contains `package.json`, `package-lock.json`, `postcss.config.mjs`,
-`assets/styles/app.css` and `public/assets/app.css`.
-
-Available commands in the generated project:
+If Tailwind CSS 4 is selected, the installer checks for Node.js and npm on the
+host, installs `tailwindcss`, `@tailwindcss/postcss`, `postcss` and `postcss-cli`,
+then compiles the classes used by the generated views. With Docker, Node.js 22
+LTS is also installed inside the Apache image so watch/build can run in-container.
 
 ```bash
-npm run watch  # development
-npm run build  # production
+# Local
+npm run watch
+npm run build
+
+# Docker
+source aliases.sh
+cwatch
+cbuild
+cnpm run build
 ```
 
 If Tailwind is declined, the project uses `public/assets/app.css` as a regular

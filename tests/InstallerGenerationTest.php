@@ -896,7 +896,7 @@ SQL);
 
         mkdir($this->projectDir . '/www', 0755, true);
         $this->invoke($reflection, 'createEnvExample', $this->projectDir, $this->projectDir . '/www', true);
-        $this->invoke($reflection, 'createDockerFiles', $this->projectDir, false);
+        $this->invoke($reflection, 'createDockerFiles', $this->projectDir, false, false);
         $baseDockerfile = (string) file_get_contents($this->projectDir . '/apache/Dockerfile');
         $baseProductionDockerfile = (string) file_get_contents($this->projectDir . '/apache/Dockerfile.prod');
         // PHP 8.5 : mbstring/opcache déjà dans le binaire — ne pas les réinstaller
@@ -904,12 +904,13 @@ SQL);
         self::assertStringNotContainsString('mbstring', $baseDockerfile);
         self::assertStringNotContainsString('opcache', $baseDockerfile);
         self::assertStringNotContainsString('pdo_mysql', $baseDockerfile);
+        self::assertStringNotContainsString('NODE_VERSION', $baseDockerfile);
         self::assertStringNotContainsString(' gd ', $baseDockerfile);
         self::assertStringNotContainsString('intl', $baseDockerfile);
         self::assertStringNotContainsString('mysqli', $baseDockerfile);
         self::assertStringNotContainsString('pdo_mysql', $baseProductionDockerfile);
 
-        $this->invoke($reflection, 'createDockerFiles', $this->projectDir, true);
+        $this->invoke($reflection, 'createDockerFiles', $this->projectDir, true, true);
 
         $developmentCompose = (string) file_get_contents($this->projectDir . '/docker-compose.yml');
         $productionCompose = (string) file_get_contents($this->projectDir . '/docker-compose.prod.yml');
@@ -929,6 +930,13 @@ SQL);
         self::assertStringNotContainsString('libonig-dev', $productionDockerfile);
         self::assertStringNotContainsString('mbstring', $productionDockerfile);
         self::assertStringContainsString('pdo_mysql', $productionDockerfile);
+        self::assertStringContainsString('FROM node:22-bookworm-slim AS frontend', $productionDockerfile);
+        self::assertStringContainsString('npm run build', $productionDockerfile);
+        self::assertStringContainsString('NODE_VERSION=22.16.0', (string) file_get_contents($this->projectDir . '/apache/Dockerfile'));
+        self::assertStringContainsString('nodejs.org/dist', (string) file_get_contents($this->projectDir . '/apache/Dockerfile'));
+        $aliases = (string) file_get_contents($this->projectDir . '/aliases.sh');
+        self::assertStringContainsString("alias cnpm=", $aliases);
+        self::assertStringContainsString("alias cwatch=", $aliases);
         self::assertStringNotContainsString(' gd ', $productionDockerfile);
         self::assertStringNotContainsString('intl', $productionDockerfile);
         self::assertStringNotContainsString('mysqli', $productionDockerfile);

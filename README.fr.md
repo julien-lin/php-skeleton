@@ -87,8 +87,15 @@ contient alors `package.json`, `package-lock.json`, `postcss.config.mjs`,
 Commandes disponibles dans le projet généré :
 
 ```bash
+# Mode local
 npm run watch  # développement
 npm run build  # production
+
+# Mode Docker (Node 22 LTS est installé dans le container Apache)
+source aliases.sh
+cwatch         # npm run watch dans Apache
+cbuild         # npm run build dans Apache
+cnpm run lint  # autre commande npm dans Apache
 ```
 
 Si Tailwind est refusé, le projet utilise `public/assets/app.css` comme fichier
