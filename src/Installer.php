@@ -823,6 +823,7 @@ class Installer
         self::createHeaderTemplate($templatesDir, $installVision, $templates, $useTailwind);
         self::createFooterTemplate($templatesDir, $templates);
         self::createHomeView($homeDir, $installVision, $templates, $useTailwind);
+        self::createErrorViews($viewsDir, $templates, $useTailwind);
         self::createFrontendAssets($wwwDir, $useTailwind);
         self::createWwwDirectories($wwwDir);
         self::createConfigDatabase($wwwDir, $installDoctrine);
@@ -1199,7 +1200,9 @@ CSS;
             'type' => 'module',
             'scripts' => [
                 'build' => 'postcss assets/styles/app.css -o public/assets/app.css --env production',
-                'watch' => 'postcss assets/styles/app.css -o public/assets/app.css --watch',
+                // --poll : indispensable sous Docker (macOS/Windows) — les events inotify
+                // ne traversent pas les bind mounts ; sans poll, le watch démarre mais ignore les modifs.
+                'watch' => 'postcss assets/styles/app.css -o public/assets/app.css --watch --verbose --poll',
             ],
             'devDependencies' => [
                 '@tailwindcss/postcss' => '^4.3.0',
@@ -1543,6 +1546,9 @@ class BootstrapService
         $logger = new SimpleLogger($logFile);
         $errorHandler = new \JulienLinard\Core\ErrorHandler($app, $logger, $debug, $viewsPath);
         $app->setErrorHandler($errorHandler);
+
+        // Pages 404/500 du routeur : views/errors/{code}.html.php (Tailwind / CSS app)
+        \JulienLinard\Router\ErrorHandler::setViewsPath($viewsPath);
         
         return $logger;
     }
@@ -1894,6 +1900,7 @@ GITIGNORE;
         self::createHeaderTemplate($templatesDir, $installVision, $templates, $useTailwind);
         self::createFooterTemplate($templatesDir, $templates);
         self::createHomeView($homeDir, $installVision, $templates, $useTailwind);
+        self::createErrorViews($viewsDir, $templates, $useTailwind);
         self::createFrontendAssets($baseDir, $useTailwind);
         self::createLocalDirectories($baseDir);
         self::createConfigDatabase($baseDir, $installDoctrine);
@@ -3468,6 +3475,29 @@ PHP;
             $templates->read('environments/common/views/_templates/_footer.html.php')
         );
     }
+
+    /**
+     * Pages d'erreur HTML utilisées par php-router (ErrorHandler::setViewsPath).
+     */
+    private static function createErrorViews(
+        string $viewsDir,
+        ?TemplateRepository $templates = null,
+        bool $useTailwind = false
+    ): void {
+        $templates ??= new TemplateRepository(dirname(__DIR__) . '/templates/installer');
+        $errorsDir = $viewsDir . '/errors';
+        if (!is_dir($errorsDir) && !mkdir($errorsDir, 0755, true) && !is_dir($errorsDir)) {
+            throw new \RuntimeException("Impossible de créer {$errorsDir}.");
+        }
+
+        $suffix = $useTailwind ? '.html.php' : '.classic.html.php';
+        foreach ([404, 500] as $code) {
+            self::writeGeneratedFile(
+                $errorsDir . '/' . $code . '.html.php',
+                $templates->read('environments/common/views/errors/' . $code . $suffix)
+            );
+        }
+    }
     
     private static function createAliases(string $baseDir, bool $useTailwind = false): void
     {
@@ -3484,9 +3514,10 @@ PHP;
             $tailwindAliases = <<<BASH
 
 # Tailwind / Node (Node.js LTS installé dans l'image Apache)
+# -it sur cwatch : stdin/TTY pour que postcss-cli reste correctement attaché
 alias cnpm='docker compose exec {$apacheService} npm'
 alias cnode='docker compose exec {$apacheService} node'
-alias cwatch='docker compose exec {$apacheService} npm run watch'
+alias cwatch='docker compose exec -it {$apacheService} npm run watch'
 alias cbuild='docker compose exec {$apacheService} npm run build'
 BASH;
         }

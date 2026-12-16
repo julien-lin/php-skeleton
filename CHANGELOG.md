@@ -5,6 +5,17 @@ Tous les changements notables de ce projet seront documentés dans ce fichier.
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.0.5] - 2026-12-16
+
+### Added
+- Vues `views/errors/404.html.php` et `500.html.php` (Tailwind ou CSS classique)
+- `BootstrapService` enregistre `Router\ErrorHandler::setViewsPath()` pour les 404 routeur
+
+### Corrections
+- Tailwind `watch` sous Docker : ajout de `--poll` (et `--verbose`) — sans polling, les modifs sur volumes bind (macOS/Windows) ne déclenchent pas la recompilation
+- Alias `cwatch` : `docker compose exec -it` pour un attach TTY correct
+- Dépend de `julienlinard/php-router` ^2.0 (≥ 2.0.1 pour les vues d'erreur)
+
 ## [2.0.4] - 2026-12-16
 
 ### Added

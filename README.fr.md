@@ -93,13 +93,17 @@ npm run build  # production
 
 # Mode Docker (Node 22 LTS est installé dans le container Apache)
 source aliases.sh
-cwatch         # npm run watch dans Apache
+cwatch         # npm run watch dans Apache (--poll pour volumes Docker)
 cbuild         # npm run build dans Apache
 cnpm run lint  # autre commande npm dans Apache
 ```
 
+
 Si Tailwind est refusé, le projet utilise `public/assets/app.css` comme fichier
 CSS classique, sans dépendance Node obligatoire.
+
+Les pages d'erreur HTTP (`views/errors/404.html.php`, `500.html.php`) utilisent
+le même CSS (`/assets/app.css`) que le reste de l'application.
 
 ## ⚡ Démarrage rapide
 

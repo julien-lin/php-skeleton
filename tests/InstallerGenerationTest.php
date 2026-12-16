@@ -81,6 +81,10 @@ final class InstallerGenerationTest extends TestCase
             'postcss assets/styles/app.css -o public/assets/app.css --env production',
             $package['scripts']['build']
         );
+        self::assertSame(
+            'postcss assets/styles/app.css -o public/assets/app.css --watch --verbose --poll',
+            $package['scripts']['watch']
+        );
         self::assertSame('^4.3.0', $package['devDependencies']['tailwindcss']);
         self::assertSame('^4.3.0', $package['devDependencies']['@tailwindcss/postcss']);
         self::assertArrayNotHasKey('postcss-loader', $package['devDependencies']);
@@ -808,6 +812,40 @@ SQL);
         );
     }
 
+    public function testErrorViewsAndRouterViewsPathAreGenerated(): void
+    {
+        $reflection = new ReflectionClass(Installer::class);
+        $this->invokeSilently($reflection, 'createLocalStructure', $this->projectDir, false, false);
+
+        self::assertFileExists($this->projectDir . '/views/errors/404.html.php');
+        self::assertFileExists($this->projectDir . '/views/errors/500.html.php');
+        self::assertSame(
+            (string) file_get_contents(dirname(__DIR__) . '/templates/installer/environments/common/views/errors/404.classic.html.php'),
+            (string) file_get_contents($this->projectDir . '/views/errors/404.html.php')
+        );
+        self::assertStringContainsString(
+            'ErrorHandler::setViewsPath',
+            (string) file_get_contents($this->projectDir . '/src/Service/BootstrapService.php')
+        );
+
+        $this->removeDirectory($this->projectDir . '/views/errors');
+        $this->invoke(
+            $reflection,
+            'createErrorViews',
+            $this->projectDir . '/views',
+            null,
+            true
+        );
+        self::assertStringContainsString(
+            'bg-gray-100',
+            (string) file_get_contents($this->projectDir . '/views/errors/404.html.php')
+        );
+        self::assertStringContainsString(
+            '/assets/app.css',
+            (string) file_get_contents($this->projectDir . '/views/errors/404.html.php')
+        );
+    }
+
     public function testSharedTemplatesAreLoadedFromVersionedInstallerTemplates(): void
     {
         $reflection = new ReflectionClass(Installer::class);
@@ -936,7 +974,7 @@ SQL);
         self::assertStringContainsString('nodejs.org/dist', (string) file_get_contents($this->projectDir . '/apache/Dockerfile'));
         $aliases = (string) file_get_contents($this->projectDir . '/aliases.sh');
         self::assertStringContainsString("alias cnpm=", $aliases);
-        self::assertStringContainsString("alias cwatch=", $aliases);
+        self::assertStringContainsString("alias cwatch='docker compose exec -it", $aliases);
         self::assertStringNotContainsString(' gd ', $productionDockerfile);
         self::assertStringNotContainsString('intl', $productionDockerfile);
         self::assertStringNotContainsString('mysqli', $productionDockerfile);

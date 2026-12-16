@@ -88,7 +88,7 @@ LTS is also installed inside the Apache image so watch/build can run in-containe
 npm run watch
 npm run build
 
-# Docker
+# Docker (watch uses --poll so bind-mount edits are detected)
 source aliases.sh
 cwatch
 cbuild
@@ -97,6 +97,9 @@ cnpm run build
 
 If Tailwind is declined, the project uses `public/assets/app.css` as a regular
 CSS file and does not require Node.js.
+
+HTTP error pages (`views/errors/404.html.php`, `500.html.php`) reuse the same
+`/assets/app.css` stylesheet as the rest of the app.
 
 ## ⚡ Quick Start
 
